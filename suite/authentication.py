@@ -1,23 +1,77 @@
+import hmac
+import sqlite3
+
+from Crypto.Random import get_random_bytes
+
+from suite import public_key
+from suite.errors import AuthError
+from suite.key_management import SALT_SIZE, derive_key
+
+
 class UserStore:
-    def __init__(self,db_path: str):
-        """Initialize the user store with a path to the database."""
-        
-    def register(self,username: str, password: str,public_pem: bytes) -> None:
-        """Register a new user with the given username and password."""
-        
-    def verify_password(self,username: str, password: str) -> bool:
-        """Verify the password for the given username."""
-        
-    def get_public_key(self,username: str) -> bytes:
-        """Retrieve the public key for the given username."""
-        
+    def __init__(self, db_path: str):
+        """Initialize the user store with a path to the database"""
+        self.db = sqlite3.connect(db_path)
+        self.db.execute(
+            "CREATE TABLE IF NOT EXISTS users ("
+            "username TEXT PRIMARY KEY, pw_hash BLOB NOT NULL, "
+            "salt BLOB NOT NULL, public_pem BLOB NOT NULL)"
+        )
+        self.db.commit()
+
+    def register(self, username: str, password: str, public_pem: bytes) -> None:
+        """Register a new user with the given username and passwor"""
+        if not username or not password:
+            raise ValueError("Username and password cannot be empty")
+        salt = get_random_bytes(SALT_SIZE)
+        try:
+            self.db.execute(
+                "INSERT INTO users VALUES (?, ?, ?, ?)",
+                (username, derive_key(password, salt), salt, public_pem),
+            )
+            self.db.commit()
+        except sqlite3.IntegrityError:
+            raise AuthError("Username already exists")
+
+    def verify_password(self, username: str, password: str) -> bool:
+        """Verify the password for the given username"""
+        row = self.db.execute(
+            "SELECT pw_hash, salt FROM users WHERE username = ?", (username,)
+        ).fetchone()
+        if row is None:
+            derive_key(
+                password, b"\x00" * 16
+            )  # dummy work: avoids timing leak on unknown users
+            return False
+        pw_hash, salt = row
+        return hmac.compare_digest(derive_key(password, salt), pw_hash)
+
+    def get_public_key(self, username: str) -> bytes:
+        """Retrieve the public key for the given username"""
+        row = self.db.execute(
+            "SELECT public_pem FROM users WHERE username = ?", (username,)
+        ).fetchone()
+        if row is None:
+            raise AuthError("unknown user")
+        return row[0]
+
+
 def create_challenge() -> bytes:
-    """Create a random challenge for authentication."""
-    
+    """Create a random challenge for authentication"""
+    return get_random_bytes(32)
+
+
 def sign_challenge(private_pem: bytes, challenge: bytes) -> bytes:
-    """Sign the challenge using the provided RSA private key."""
-    
-def verify_challenge(store: UserStore, username: str,challenge: bytes, signature: bytes) -> bool:
-    """Verify the signed challenge using the user's public key."""
-    
-        
+    """Sign the challenge using the provided RSA private key"""
+    return public_key.sign(private_pem, challenge)
+
+
+def verify_challenge(
+    store: UserStore, username: str, challenge: bytes, signature: bytes
+) -> bool:
+    """Verify the signed challenge using the user's public key"""
+    try:
+        pub = store.get_public_key(username)
+    except AuthError:
+        return False
+    return public_key.verify(pub, challenge, signature)
