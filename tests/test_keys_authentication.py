@@ -22,7 +22,6 @@ def test_private_key_storage(tmp_path):
         assert priv not in f.read()
 
 
-
 def test_register_login(tmp_path):
     _, pub = public_key.generate_keypair()
     s = auth.UserStore(str(tmp_path / "u.db"))
