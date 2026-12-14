@@ -1,3 +1,4 @@
+import os
 import socket
 import sys
 import threading
@@ -5,14 +6,15 @@ from getpass import getpass
 
 from suite import key_management
 from suite.errors import CryptoError
+from suite.file_transfer import send_file, send_text
 from suite.secure_channel import client_handshake
 
 
 def receiver(ch):
     try:
         while True:
-            print("\r" + ch.recv().decode() + "\n> ", end="", flush=True)
-    except (CryptoError, OSError):
+            print("\r" + ch.recv()[1:].decode() + "\n> ", end="", flush=True)
+    except (CryptoError, OSError, UnicodeDecodeError):
         print("\n[connection closed]")
 
 
@@ -24,14 +26,25 @@ def main():
     server_pub = key_management.load_public_key("data/server_pub.pem")
     sock = socket.create_connection((host, 5000))
     ch = client_handshake(sock, username, password, priv, server_pub)
-    print("Secure channel established. /quit to exit.")
+    print("Secure channel established. /send <path> to upload, /quit to exit.")
     threading.Thread(target=receiver, args=(ch,), daemon=True).start()
-    while True:
-        text = input("> ")
-        if text == "/quit":
-            break
-        ch.send(text.encode())
-    ch.close()
+    try:
+        while True:
+            text = input("> ")
+            if text == "/quit":
+                break
+            if text.startswith("/send "):
+                path = text[6:].strip().strip('"')
+                if os.path.isfile(path):
+                    send_file(ch, path)
+                else:
+                    print("file not found")
+                continue
+            send_text(ch, text)
+    except (CryptoError, OSError) as e:
+        print(f"[connection lost: {e}]")
+    finally:
+        ch.close()
 
 
 if __name__ == "__main__":

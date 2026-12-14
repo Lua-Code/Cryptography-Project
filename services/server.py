@@ -6,6 +6,7 @@ from getpass import getpass
 from suite import key_management, public_key
 from suite.authentication import UserStore
 from suite.errors import CryptoError
+from suite.file_transfer import D, E, F, FileReceiver, T, send_text
 from suite.secure_channel import server_handshake
 
 HOST = "0.0.0.0"
@@ -33,24 +34,44 @@ def broadcast(sender: str, text: str) -> None:
         targets = [(n, ch) for n, ch in clients.items() if n != sender]
     for _, ch in targets:
         try:
-            ch.send(msg)
+            ch.send(T + msg)
         except (OSError, CryptoError):
             pass
 
 
 def handle(conn, addr, priv, store):
     username = None
+    receiver = None
+    conn.settimeout(30)
     try:
         channel, username = server_handshake(conn, priv, store)
+        conn.settimeout(None)
+        receiver = FileReceiver(os.path.join(DATA, "received", username))
         with lock:
             clients[username] = channel
         print(f"[+] {username} connected from {addr}")
         broadcast("server", f"{username} joined")
         while True:
-            broadcast(username, channel.recv().decode())
+            msg = channel.recv()
+            kind, body = msg[:1], msg[1:]
+            if kind == T:
+                broadcast(username, body.decode())
+            elif kind == F:
+                receiver.begin(body)
+            elif kind == D:
+                receiver.chunk(body)
+            elif kind == E:
+                ok, name = receiver.finish()
+                send_text(
+                    channel,
+                    f"server: {name} received, SHA-256 verified" if ok
+                    else f"server: {name} REJECTED (integrity check failed)",
+                )
     except (CryptoError, OSError, UnicodeDecodeError) as e:
         print(f"[-] {addr} closed: {e}")
     finally:
+        if receiver:
+            receiver.abort()  # deletes any partial upload
         if username:
             with lock:
                 clients.pop(username, None)
