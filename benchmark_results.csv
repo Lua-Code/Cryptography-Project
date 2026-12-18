@@ -1,24 +1,24 @@
 operation,size,time,throughput
-AES-256-GCM encrypt,1 KB,0.043 ms,22.8 MB/s
-AES-256-GCM decrypt,1 KB,0.041 ms,23.9 MB/s
-SHA-256,1 KB,0.001 ms,813.8 MB/s
-HMAC-SHA256,1 KB,0.003 ms,336.7 MB/s
-AES-256-GCM encrypt,64 KB,0.074 ms,841.2 MB/s
-AES-256-GCM decrypt,64 KB,0.069 ms,901.9 MB/s
-SHA-256,64 KB,0.030 ms,2083.3 MB/s
-HMAC-SHA256,64 KB,0.032 ms,1977.8 MB/s
-AES-256-GCM encrypt,1 MB,1.071 ms,933.4 MB/s
-AES-256-GCM decrypt,1 MB,0.645 ms,1550.4 MB/s
-SHA-256,1 MB,0.469 ms,2129.9 MB/s
-HMAC-SHA256,1 MB,0.472 ms,2119.5 MB/s
-AES-256-GCM encrypt,10 MB,7.185 ms,1391.8 MB/s
-AES-256-GCM decrypt,10 MB,6.057 ms,1651.0 MB/s
-SHA-256,10 MB,4.705 ms,2125.4 MB/s
-HMAC-SHA256,10 MB,4.757 ms,2102.1 MB/s
-RSA-2048 keygen,-,176.8 ms,-
-RSA-3072 keygen,-,699.9 ms,-
-RSA-2048 encrypt (32 B key),-,0.211 ms,-
-RSA-2048 decrypt,-,10.450 ms,-
-RSA-2048 sign,-,10.278 ms,-
-RSA-2048 verify,-,0.197 ms,-
-scrypt password hash,-,43.5 ms,-
+AES-256-GCM encrypt,1 KB,0.045 ms,21.6 MB/s
+AES-256-GCM decrypt,1 KB,0.043 ms,22.7 MB/s
+SHA-256,1 KB,0.002 ms,610.4 MB/s
+HMAC-SHA256,1 KB,0.005 ms,217.0 MB/s
+AES-256-GCM encrypt,64 KB,0.073 ms,856.2 MB/s
+AES-256-GCM decrypt,64 KB,0.074 ms,844.6 MB/s
+SHA-256,64 KB,0.030 ms,2076.4 MB/s
+HMAC-SHA256,64 KB,0.035 ms,1806.4 MB/s
+AES-256-GCM encrypt,1 MB,1.085 ms,922.1 MB/s
+AES-256-GCM decrypt,1 MB,0.684 ms,1461.1 MB/s
+SHA-256,1 MB,0.470 ms,2129.0 MB/s
+HMAC-SHA256,1 MB,0.473 ms,2114.2 MB/s
+AES-256-GCM encrypt,10 MB,7.360 ms,1358.7 MB/s
+AES-256-GCM decrypt,10 MB,6.020 ms,1661.2 MB/s
+SHA-256,10 MB,4.713 ms,2122.0 MB/s
+HMAC-SHA256,10 MB,4.688 ms,2133.0 MB/s
+RSA-2048 keygen,-,82.6 ms,-
+RSA-3072 keygen,-,390.6 ms,-
+RSA-2048 encrypt (32 B key),-,0.208 ms,-
+RSA-2048 decrypt,-,10.148 ms,-
+RSA-2048 sign,-,10.199 ms,-
+RSA-2048 verify,-,0.200 ms,-
+scrypt password hash,-,43.1 ms,-
