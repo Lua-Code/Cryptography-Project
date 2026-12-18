@@ -32,5 +32,5 @@ def verify_hmac(key: bytes, data: bytes, tag: bytes) -> bool:
 
 
 def verify_integrity(data: bytes, expected_hex: str) -> bool:
-    """Verify the integrity of the data using HMAC-SHA256."""
+    """Verify the integrity of the data against an expected SHA-256 hash."""
     return hmac.compare_digest(sha256_hex(data), expected_hex.lower())

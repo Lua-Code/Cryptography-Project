@@ -42,13 +42,20 @@ def broadcast(sender: str, text: str) -> None:
 def handle(conn, addr, priv, store):
     username = None
     receiver = None
+    joined = False
     conn.settimeout(30)
     try:
         channel, username = server_handshake(conn, priv, store)
         conn.settimeout(None)
         receiver = FileReceiver(os.path.join(DATA, "received", username))
         with lock:
-            clients[username] = channel
+            if username not in clients:
+                clients[username] = channel
+                joined = True
+        if not joined:
+            send_text(channel, "server: this user is already logged in")
+            print(f"[-] {addr} rejected: {username} is already logged in")
+            return
         print(f"[+] {username} connected from {addr}")
         broadcast("server", f"{username} joined")
         while True:
@@ -72,7 +79,7 @@ def handle(conn, addr, priv, store):
     finally:
         if receiver:
             receiver.abort()  # deletes any partial upload
-        if username:
+        if joined:
             with lock:
                 clients.pop(username, None)
             broadcast("server", f"{username} left")
