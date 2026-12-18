@@ -1,12 +1,22 @@
 import hmac
+import os
+import re
 import sqlite3
 import threading
 
 from Crypto.Random import get_random_bytes
 
-from suite import public_key
+from suite import key_management, public_key
 from suite.errors import AuthError
 from suite.key_management import SALT_SIZE, derive_key
+
+
+def check_username(name: str) -> None:
+    """Names become file names, so allow only safe characters"""
+    if not re.fullmatch(r"[A-Za-z0-9_]{1,32}", name):
+        raise ValueError("Use 1-32 letters, digits or underscores for the name")
+    if name.lower() == "server":
+        raise ValueError("The name 'server' is reserved")
 
 
 class UserStore:
@@ -22,9 +32,10 @@ class UserStore:
             self.db.commit()
 
     def register(self, username: str, password: str, public_pem: bytes) -> None:
-        """Register a new user with the given username and passwor"""
-        if not username or not password:
-            raise ValueError("Username and password cannot be empty")
+        """Register a new user with the given username and password"""
+        check_username(username)
+        if not password:
+            raise ValueError("Password cannot be empty")
         salt = get_random_bytes(SALT_SIZE)
         try:
             with self._lock:
@@ -58,6 +69,19 @@ class UserStore:
         if row is None:
             raise AuthError("unknown user")
         return row[0]
+
+
+def register_user(store: UserStore, data_dir: str, username: str, password: str) -> str:
+    """Create a user and their key files. Returns the private key path"""
+    check_username(username)
+    priv_path = os.path.join(data_dir, f"{username}_priv.bin")
+    if os.path.exists(priv_path):
+        raise AuthError(f"A key already exists for {username}")
+    priv, pub = public_key.generate_keypair()
+    store.register(username, password, pub)
+    key_management.save_private_key(priv_path, priv, password)
+    key_management.save_public_key(os.path.join(data_dir, f"{username}_pub.pem"), pub)
+    return priv_path
 
 
 def create_challenge() -> bytes:

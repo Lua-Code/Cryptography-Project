@@ -25,6 +25,7 @@ A Python application that secures a client-server chat and file transfer using A
 | Authentication | `suite/authentication.py` | Salted scrypt password hashes (SQLite), signed challenge-response |
 | Secure channel | `suite/secure_channel.py` | Handshake plus encrypted, replay-protected framed messaging over TCP |
 | File transfer | `suite/file_transfer.py` | Chunked encrypted transfer with SHA-256 verification |
+| Encryption worker | `suite/worker.py` | Background thread that encrypts messages from a queue |
 | Services | `services/` | Chat server, client, user registration |
 | CLI | `cli.py` | Menu covering every feature |
 
@@ -66,7 +67,7 @@ Run everything from the project root.
 ```
 python -m services.register
 ```
-This creates `data/users.db` and `data/<username>_priv.bin` (the private key, encrypted with the user's password).
+This creates `data/users.db` and `data/<username>_priv.bin` (the private key, encrypted with the user's password). Usernames are 1-32 letters, digits or `_`. The name `server` is reserved, and existing keys are never overwritten.
 
 **2. Start the server**
 ```
@@ -113,7 +114,7 @@ The host defaults to `127.0.0.1`. Commands inside the client:
 ```
 secure_comm_suite/
 ├── cli.py                  # menu-driven entry point
-├── benchmarks.py           # performance measurements
+├── benchmark.py            # performance measurements
 ├── requirements.txt
 ├── pytest.ini
 ├── suite/                  # cryptographic modules (see table above)
@@ -126,7 +127,7 @@ secure_comm_suite/
 ## Benchmarks
 
 ```
-python benchmarks.py
+python benchmark.py
 ```
 Prints a results table and writes `benchmark_results.csv`.
 

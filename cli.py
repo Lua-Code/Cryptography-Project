@@ -6,7 +6,7 @@ from getpass import getpass
 
 from suite import block_cipher, hashing, public_key
 from suite import key_management as km
-from suite.authentication import UserStore
+from suite.authentication import UserStore, check_username, register_user
 from suite.errors import CryptoError
 
 DATA = "data"
@@ -17,6 +17,10 @@ pub_path = lambda n: f"{DATA}/{n}_pub.pem"
 
 def gen_keys():
     name = input("Key name: ")
+    check_username(name)
+    if os.path.exists(priv_path(name)):
+        print(f"A key named {name} already exists")
+        return
     pw = getpass("Password to protect the private key: ")
     priv, pub = public_key.generate_keypair()
     km.save_private_key(priv_path(name), priv, pw)
@@ -66,10 +70,7 @@ def hash_file():
 
 def register():
     name, pw = input("Username: "), getpass("Password: ")
-    priv, pub = public_key.generate_keypair()
-    UserStore(f"{DATA}/users.db").register(name, pw, pub)
-    km.save_private_key(priv_path(name), priv, pw)
-    km.save_public_key(pub_path(name), pub)
+    register_user(UserStore(f"{DATA}/users.db"), DATA, name, pw)
     print("Registered. Private key saved, encrypted with your password.")
 
 def login():

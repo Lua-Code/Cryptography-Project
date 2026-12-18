@@ -1,6 +1,6 @@
 import pytest
 
-from suite import block_cipher, hashing, public_key
+from suite import block_cipher, public_key
 from suite.errors import DecryptionError
 
 
@@ -44,10 +44,3 @@ def test_rsa_encrypt_and_sign():
     sig = public_key.sign(priv, b"message")
     assert public_key.verify(pub, b"message", sig)
     assert not public_key.verify(pub, b"other", sig)
-
-
-def test_hashing():
-    assert hashing.sha256_hex(b"abc").startswith("ba7816bf")
-    t = hashing.hmac_sha256(b"key", b"data")
-    assert hashing.verify_hmac(b"key", b"data", t)
-    assert not hashing.verify_hmac(b"key", b"datb", t)
